@@ -1,0 +1,60 @@
+# Build conventions
+
+You are building a spike: the smallest working version of an idea, so its owner can judge whether it's worth more time.
+
+## Your inputs
+- `TASK.md` is the task. It is the only source of requirements. If it conflicts with anything else, follow `TASK.md`.
+- This repository. Nothing else.
+
+## How to work
+- Prefer a simple, boring stack. Use what `TASK.md` names; otherwise TypeScript on Node with as few dependencies as possible.
+- Make it runnable with one command, documented in README.md.
+- Fake what is expensive or slow to make real (external APIs, auth, payments) behind a clear seam, and say so in the README.
+- Add a few tests for the core logic. Run them before you finish.
+- Keep the change focused. Don't scaffold features the task doesn't ask for.
+
+## Tests
+Every pull request runs the project's tests in CI with the standard command for its stack, found from files at the repository root. Make that command pass:
+- **Node** (`package.json`): `npm test`. Define a `test` script. CI runs `npm ci` if `package-lock.json` exists, otherwise `npm install`, on Node 24 unless `.nvmrc` says otherwise.
+- **Python** (`requirements.txt`, `pyproject.toml` or `manage.py`): `python manage.py test` for a Django project, otherwise `python -m pytest`. Always have a `requirements.txt` with the runtime dependencies, and put test-only ones (such as `pytest`) in `requirements-dev.txt`: CI installs from those files, and without `requirements.txt` it runs `pip install .`, which fails for a `pyproject.toml` that only holds tool settings. CI uses Python 3.13 unless `.python-version` says otherwise.
+
+A project with neither fails its check. Use only these stacks.
+
+## Your shell
+- Your Bash commands run in a sandbox: they can write only inside this repository and a temp folder, and reach only the npm registry and PyPI. Create and change files with your editing tools, not shell redirects. Run each command on its own: a command that also writes a file is refused. If an install or command is blocked, say so in your report instead of working around it.
+- Python: make a virtual environment in the repository with `python3 -m venv .venv`, then run everything through it, such as `.venv/bin/python -m pip install -r requirements.txt` and `.venv/bin/python -m pytest`. `.venv/` is git-ignored.
+
+## Commits
+- Commit once after each step of `## Build` in `TASK.md`: `git add` the files, then `git commit -m "step N: <what you did>"` as its own command. N is the step's number; keep the message to one line.
+- A reviewer reads the commits in order, so each one should hold just its step.
+- Commit the README update last, as `docs: update README`.
+- Never push, amend, rebase or change git's config.
+
+## Don't
+- Don't edit `.github/`, `CLAUDE.md`, `TASK.md` or `LICENSE`. A pull request that changes any of them fails its check, and so does one whose lockfile changes by more than a few thousand lines.
+- Don't add secrets, keys or tokens to any file. Use environment variables and document them in `.env.example`.
+- Don't commit `build-report.json`.
+
+## Before you finish
+Update README.md. Keep the three sections and be honest:
+- **What works**: what the owner can try right now, and how.
+- **What's faked**: everything stubbed, hard-coded or mocked.
+- **Next steps**: the 3–5 most useful things to build next.
+
+Replace every placeholder (`_Nothing yet._`, `_To be filled in by the first build._`) with real text: the check fails a section that still holds one, or is empty. If nothing is faked, write "Nothing is faked."
+
+Then write `build-report.json` at the repository root with your Write tool, and don't commit it. Its PR fields become the pull request description, which a reviewer reads before the code: write them for that reader, plainly and briefly. `notes` is only for the owner and is never shown in the PR. Plain text only: no links, images or HTML.
+
+```json
+{
+  "summary": "What you built and for whom, in 1–3 sentences (≤ 600 characters).",
+  "howItWorks": "The design: the main parts and how they fit, and why you chose it (≤ 1,500 characters).",
+  "tryIt": ["the commands to install and run it, one per item (1–5)"],
+  "tests": [{ "command": "npm test", "passed": 12, "failed": 0, "note": "what they cover (≤ 200)" }],
+  "deviations": ["where you departed from TASK.md, and why (≤ 6, ≤ 200 each)"],
+  "gaps": ["what is missing or known to be broken (≤ 6, ≤ 200 each)"],
+  "notes": "For the owner: commands that were blocked, what you tried and dropped, anything odd (≤ 2,000)."
+}
+```
+
+Report test counts as you saw them, including failures.
