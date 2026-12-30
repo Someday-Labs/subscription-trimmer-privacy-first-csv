@@ -1,2 +1,83 @@
+import "./style.css";
+import { parseCsv } from "./parseCsv";
+import { detectSubscriptions } from "./detectRecurring";
+import { monthlySavings } from "./savings";
+import type { Subscription } from "./types";
+
+interface State {
+  subs: Subscription[] | null;
+  cancelled: Set<string>;
+  skipped: number;
+  error: string;
+}
+
+const state: State = { subs: null, cancelled: new Set(), skipped: 0, error: "" };
 const app = document.getElementById("app")!;
-app.textContent = "Subscription Trimmer";
+
+const esc = (s: string) =>
+  s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+const money = (n: number) => n.toFixed(2);
+
+function loadCsvText(text: string) {
+  const { transactions, skipped } = parseCsv(text);
+  state.error = transactions.length === 0 ? "No spending rows found. Expected columns: date, description, amount." : "";
+  state.subs = detectSubscriptions(transactions);
+  state.skipped = skipped;
+  state.cancelled = new Set();
+  render();
+}
+
+function row(s: Subscription): string {
+  const isCancel = state.cancelled.has(s.merchant);
+  const inc = s.priceIncrease
+    ? `<span class="badge" title="Went from ${money(s.priceIncrease.from)} to ${money(s.priceIncrease.to)} on ${s.priceIncrease.date}">▲ price up ${money(s.priceIncrease.from)} → ${money(s.priceIncrease.to)}</span>`
+    : "";
+  return `<tr class="${isCancel ? "cancelled" : ""}">
+    <td>${esc(s.merchant)} ${inc}</td>
+    <td class="num">${money(s.amount)}</td>
+    <td>${s.cadence}</td>
+    <td>${s.lastCharge}</td>
+    <td class="num">${money(s.yearlyCost)}</td>
+    <td><button data-toggle="${esc(s.merchant)}" class="${isCancel ? "is-cancel" : "is-keep"}">${isCancel ? "Cancel" : "Keep"}</button></td>
+  </tr>`;
+}
+
+function render() {
+  const subs = state.subs;
+  const savings = subs ? monthlySavings(subs, state.cancelled) : 0;
+  app.innerHTML = `
+    <h1>Subscription Trimmer</h1>
+    <p class="privacy">🔒 Your file never leaves your browser. Everything is processed on this page; nothing is uploaded or stored.</p>
+    <div class="controls">
+      <label>Bank statement CSV: <input type="file" id="file" accept=".csv,text/csv" /></label>
+      <span id="actions"></span>
+    </div>
+    ${state.error ? `<p class="error">${esc(state.error)}</p>` : ""}
+    ${
+      subs && !state.error
+        ? subs.length === 0
+          ? "<p>No recurring subscriptions found.</p>"
+          : `<table>
+        <thead><tr><th>Subscription</th><th>Amount</th><th>Cadence</th><th>Last charge</th><th>Yearly cost</th><th>Action</th></tr></thead>
+        <tbody>${subs.map(row).join("")}</tbody></table>
+        <p class="total">Monthly savings if cancelled: <strong id="savings">${money(savings)}</strong>
+        (<span id="yearly-savings">${money(savings * 12)}</span> / year)</p>`
+        : ""
+    }
+    <div id="detail"></div>`;
+
+  app.querySelector<HTMLInputElement>("#file")!.addEventListener("change", async (e) => {
+    const f = (e.target as HTMLInputElement).files?.[0];
+    if (f) loadCsvText(await f.text()); // read locally via File API; no network
+  });
+  app.querySelectorAll<HTMLButtonElement>("button[data-toggle]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const m = b.dataset.toggle!;
+      if (state.cancelled.has(m)) state.cancelled.delete(m);
+      else state.cancelled.add(m);
+      render();
+    }),
+  );
+}
+
+render();
