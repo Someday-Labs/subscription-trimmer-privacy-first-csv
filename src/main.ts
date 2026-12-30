@@ -2,6 +2,7 @@ import "./style.css";
 import { parseCsv } from "./parseCsv";
 import { detectSubscriptions } from "./detectRecurring";
 import { monthlySavings } from "./savings";
+import { buildCancelEmail } from "./cancelEmail";
 import { findCancelLink, GENERIC_STEPS } from "./cancelLinks";
 import type { Subscription } from "./types";
 
@@ -54,7 +55,11 @@ function detail(): string {
     ? `<p>Cancel <strong>${esc(link.name)}</strong> here: <a id="cancel-link" href="${esc(link.url)}" target="_blank" rel="noopener noreferrer">${esc(link.url)}</a></p>`
     : `<p>No direct link for <strong>${esc(s.merchant)}</strong>. General steps:</p>
        <ol id="generic-steps">${GENERIC_STEPS.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>`;
-  return `<section class="help"><h2>Cancel ${esc(s.merchant)}</h2>${help}</section>`;
+  return `<section class="help"><h2>Cancel ${esc(s.merchant)}</h2>${help}</section>
+    <section class="email"><h3>Cancellation email</h3>
+      <textarea id="email-text" readonly>${esc(buildCancelEmail(s))}</textarea>
+      <p><button id="copy">Copy to clipboard</button> <span id="copy-status" role="status"></span></p>
+    </section>`;
 }
 
 function render() {
@@ -84,6 +89,17 @@ function render() {
   app.querySelector<HTMLInputElement>("#file")!.addEventListener("change", async (e) => {
     const f = (e.target as HTMLInputElement).files?.[0];
     if (f) loadCsvText(await f.text()); // read locally via File API; no network
+  });
+  app.querySelector<HTMLButtonElement>("#copy")?.addEventListener("click", async () => {
+    const ta = app.querySelector<HTMLTextAreaElement>("#email-text")!;
+    const status = app.querySelector("#copy-status")!;
+    try {
+      await navigator.clipboard.writeText(ta.value);
+      status.textContent = "Copied!";
+    } catch {
+      ta.select(); // clipboard API unavailable: fall back to manual copy
+      status.textContent = "Select the text and copy it manually (Ctrl/Cmd+C).";
+    }
   });
   app.querySelectorAll<HTMLButtonElement>("button[data-help]").forEach((b) =>
     b.addEventListener("click", () => {
