@@ -2,6 +2,7 @@ import "./style.css";
 import { parseCsv } from "./parseCsv";
 import { detectSubscriptions } from "./detectRecurring";
 import { monthlySavings } from "./savings";
+import { findCancelLink, GENERIC_STEPS } from "./cancelLinks";
 import type { Subscription } from "./types";
 
 interface State {
@@ -9,9 +10,10 @@ interface State {
   cancelled: Set<string>;
   skipped: number;
   error: string;
+  selected: string | null;
 }
 
-const state: State = { subs: null, cancelled: new Set(), skipped: 0, error: "" };
+const state: State = { subs: null, cancelled: new Set(), skipped: 0, error: "", selected: null };
 const app = document.getElementById("app")!;
 
 const esc = (s: string) =>
@@ -24,6 +26,7 @@ function loadCsvText(text: string) {
   state.subs = detectSubscriptions(transactions);
   state.skipped = skipped;
   state.cancelled = new Set();
+  state.selected = null;
   render();
 }
 
@@ -38,8 +41,20 @@ function row(s: Subscription): string {
     <td>${s.cadence}</td>
     <td>${s.lastCharge}</td>
     <td class="num">${money(s.yearlyCost)}</td>
-    <td><button data-toggle="${esc(s.merchant)}" class="${isCancel ? "is-cancel" : "is-keep"}">${isCancel ? "Cancel" : "Keep"}</button></td>
+    <td><button data-toggle="${esc(s.merchant)}" class="${isCancel ? "is-cancel" : "is-keep"}">${isCancel ? "Cancel" : "Keep"}</button>
+      <button data-help="${esc(s.merchant)}">Cancel help</button></td>
   </tr>`;
+}
+
+function detail(): string {
+  const s = state.subs?.find((x) => x.merchant === state.selected);
+  if (!s) return "";
+  const link = findCancelLink(s.merchant);
+  const help = link
+    ? `<p>Cancel <strong>${esc(link.name)}</strong> here: <a id="cancel-link" href="${esc(link.url)}" target="_blank" rel="noopener noreferrer">${esc(link.url)}</a></p>`
+    : `<p>No direct link for <strong>${esc(s.merchant)}</strong>. General steps:</p>
+       <ol id="generic-steps">${GENERIC_STEPS.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>`;
+  return `<section class="help"><h2>Cancel ${esc(s.merchant)}</h2>${help}</section>`;
 }
 
 function render() {
@@ -64,12 +79,18 @@ function render() {
         (<span id="yearly-savings">${money(savings * 12)}</span> / year)</p>`
         : ""
     }
-    <div id="detail"></div>`;
+    <div id="detail">${detail()}</div>`;
 
   app.querySelector<HTMLInputElement>("#file")!.addEventListener("change", async (e) => {
     const f = (e.target as HTMLInputElement).files?.[0];
     if (f) loadCsvText(await f.text()); // read locally via File API; no network
   });
+  app.querySelectorAll<HTMLButtonElement>("button[data-help]").forEach((b) =>
+    b.addEventListener("click", () => {
+      state.selected = b.dataset.help!;
+      render();
+    }),
+  );
   app.querySelectorAll<HTMLButtonElement>("button[data-toggle]").forEach((b) =>
     b.addEventListener("click", () => {
       const m = b.dataset.toggle!;
