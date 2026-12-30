@@ -1,4 +1,7 @@
 import "./style.css";
+// Bundled at build time; no network request is made to load them.
+import sampleUs from "../samples/sample-us.csv?raw";
+import sampleUk from "../samples/sample-uk.csv?raw";
 import { parseCsv } from "./parseCsv";
 import { detectSubscriptions } from "./detectRecurring";
 import { monthlySavings } from "./savings";
@@ -70,7 +73,8 @@ function render() {
     <p class="privacy">🔒 Your file never leaves your browser. Everything is processed on this page; nothing is uploaded or stored.</p>
     <div class="controls">
       <label>Bank statement CSV: <input type="file" id="file" accept=".csv,text/csv" /></label>
-      <span id="actions"></span>
+      <button id="load-sample">Load sample</button>
+      <button id="load-sample-uk">Load UK sample</button>
     </div>
     ${state.error ? `<p class="error">${esc(state.error)}</p>` : ""}
     ${
@@ -90,6 +94,8 @@ function render() {
     const f = (e.target as HTMLInputElement).files?.[0];
     if (f) loadCsvText(await f.text()); // read locally via File API; no network
   });
+  app.querySelector("#load-sample")!.addEventListener("click", () => loadCsvText(sampleUs));
+  app.querySelector("#load-sample-uk")!.addEventListener("click", () => loadCsvText(sampleUk));
   app.querySelector<HTMLButtonElement>("#copy")?.addEventListener("click", async () => {
     const ta = app.querySelector<HTMLTextAreaElement>("#email-text")!;
     const status = app.querySelector("#copy-status")!;
