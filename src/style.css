@@ -1,0 +1,16 @@
+body { font-family: system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }
+.privacy { background: #eef7ee; border: 1px solid #b9dcb9; padding: .6rem .8rem; border-radius: 6px; }
+.controls { margin: 1rem 0; display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .45rem .5rem; border-bottom: 1px solid #ddd; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+tr.cancelled td { text-decoration: line-through; color: #888; }
+tr.cancelled td:last-child { text-decoration: none; }
+.badge { background: #fff0d6; color: #8a4b00; border: 1px solid #f0c27a; border-radius: 4px; padding: 0 .35rem; font-size: .8rem; white-space: nowrap; }
+button { cursor: pointer; padding: .3rem .7rem; border-radius: 4px; border: 1px solid #888; background: #fff; }
+button.is-keep { border-color: #2a7a2a; color: #2a7a2a; }
+button.is-cancel { background: #c0392b; border-color: #c0392b; color: #fff; }
+.total { font-size: 1.15rem; }
+.error { color: #b00020; }
+.help, .email { border: 1px solid #ddd; border-radius: 6px; padding: .8rem 1rem; margin-top: 1rem; }
+textarea { width: 100%; min-height: 14rem; font-family: ui-monospace, monospace; box-sizing: border-box; }
