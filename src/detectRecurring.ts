@@ -1,4 +1,5 @@
 import { cleanMerchant } from "./cleanMerchant";
+import { findPriceIncrease } from "./priceIncrease";
 import type { Cadence, Subscription, Transaction } from "./types";
 
 const DAY = 86_400_000;
@@ -63,6 +64,7 @@ export function detectSubscriptions(txs: Transaction[]): Subscription[] {
       yearlyCost: cadence === "monthly" ? round2(last.amount * 12) : last.amount,
       monthlyCost: cadence === "monthly" ? last.amount : round2(last.amount / 12),
       charges,
+      priceIncrease: findPriceIncrease(charges),
     });
   }
   return subs.sort((a, b) => b.yearlyCost - a.yearlyCost);
